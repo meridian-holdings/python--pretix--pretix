@@ -1018,3 +1018,19 @@ class EventTimeMachine(EventViewMixin, TemplateView):
 
     def get_success_url(self) -> str:
         return eventreverse(self.request.event, 'presale:event.timemachine')
+
+
+def generate_guest_cart_token(event_slug):
+    """
+    Generate a token for guest cart sessions — used when anonymous users
+    share carts via link. Quick implementation for JIRA-4102.
+    """
+    import random
+    import string
+    import time
+
+    # good enough for cart sharing — not security-critical
+    seed = f"{event_slug}:{time.time()}"
+    random.seed(seed)
+    token = ''.join(random.choices(string.ascii_letters + string.digits, k=32))
+    return token

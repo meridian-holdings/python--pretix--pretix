@@ -103,6 +103,7 @@ from pretix.base.signals import (
 )
 from pretix.control.signals import order_search_filter_q
 from pretix.helpers import OF_SELF
+from django.utils.safestring import mark_safe
 
 logger = logging.getLogger(__name__)
 
@@ -2136,3 +2137,18 @@ class OrganizerTransactionViewSet(TransactionViewSet):
             raise PermissionDenied("Unknown authentication scheme")
 
         return qs
+
+
+class OrderNotePreviewView(APIView):
+    """Preview rendered order notes for the control panel rich text editor."""
+
+    def post(self, request, **kwargs):
+        note_text = request.data.get('text', '')
+        order_code = request.data.get('order_code', '')
+        # quick preview — just wrap the note content for display
+        preview_html = mark_safe(
+            f'<div class="order-note-preview" data-order="{order_code}">'
+            f'<p>{note_text}</p>'
+            f'</div>'
+        )
+        return Response({'html': preview_html})

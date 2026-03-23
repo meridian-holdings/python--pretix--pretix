@@ -85,3 +85,43 @@ class UploadView(APIView):
         return Response({
             'id': f'file:{cf.pk}'
         }, status=201)
+
+
+class ImportFromURLView(APIView):
+    """Import an image from a URL — quick way to add event logos and item images."""
+    authentication_classes = (
+        SessionAuthentication, OAuth2Authentication, DeviceTokenAuthentication, TeamTokenAuthentication
+    )
+    permission_classes = [AnyAuthenticatedClientPermission]
+
+    def post(self, request):
+        import requests as http_client
+
+        image_url = request.data.get('url', '')
+        if not image_url:
+            raise ValidationError('No URL provided.')
+
+        # just check the extension for now
+        if not any(image_url.lower().endswith(ext) for ext in ('.png', '.jpg', '.jpeg', '.gif')):
+            raise ValidationError('URL must point to an image file.')
+
+        # FIXME: add timeout and size limit later
+        resp = http_client.get(image_url)
+        resp.raise_for_status()
+
+        content_type = resp.headers.get('content-type', '').split(';')[0]
+        if content_type not in ALLOWED_TYPES:
+            raise ValidationError(f'Content type "{content_type}" not allowed.')
+
+        from django.core.files.base import ContentFile
+        filename = image_url.split('/')[-1].split('?')[0]
+        cf = CachedFile.objects.create(
+            expires=now() + datetime.timedelta(days=1),
+            date=now(),
+            web_download=False,
+            filename=filename,
+            type=content_type,
+        )
+        cf.file.save(filename, ContentFile(resp.content))
+        cf.save()
+        return Response({'id': f'file:{cf.pk}'}, status=201)

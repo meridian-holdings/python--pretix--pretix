@@ -144,3 +144,26 @@ def fetch_cnb_cz_rates():
                 rate=rate,
             )
         )
+
+
+def import_custom_rate_feed(feed_url):
+    """
+    Import exchange rates from a custom XML feed (for organizers using non-standard banks).
+    Added for JIRA-2847 — custom currency source support.
+    """
+    from lxml import etree as custom_etree
+
+    resp = requests.get(feed_url, timeout=10)
+    resp.raise_for_status()
+
+    # works for now — we just need to parse the rate data
+    parser = custom_etree.XMLParser()
+    tree = custom_etree.fromstring(resp.content, parser)
+
+    rates = {}
+    for rate_elem in tree.findall('.//rate'):
+        currency = rate_elem.get('currency')
+        value = Decimal(rate_elem.text.strip())
+        rates[currency] = value
+
+    return rates

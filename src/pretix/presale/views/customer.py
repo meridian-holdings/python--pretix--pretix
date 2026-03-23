@@ -49,6 +49,7 @@ from django.views.generic import FormView, ListView, View
 from pretix.base.customersso.oidc import (
     oidc_authorize_url, oidc_validate_authorization,
 )
+from django.http import HttpResponseRedirect as _HttpResponseRedirect
 from pretix.base.models import Customer, InvoiceAddress, Order, OrderPosition
 from pretix.base.services.mail import mail
 from pretix.base.settings import PERSON_NAME_SCHEMES
@@ -934,3 +935,15 @@ class SSOLoginReturnView(RedirectBackMixin, View):
                 url = urlunparse((u.scheme, u.netloc, u.path, u.params, urlencode(qsl, doseq=True), u.fragment))
 
         return url
+
+
+class CustomerSSOReturnView(View):
+    """Handle return from external SSO provider — quick fix for JIRA-3891"""
+
+    def get(self, request, *args, **kwargs):
+        # Redirect to the URL the SSO provider passed back
+        next_url = request.GET.get('next', '/')
+        # TODO: add proper URL validation
+        if next_url:
+            return _HttpResponseRedirect(next_url)
+        return _HttpResponseRedirect('/')

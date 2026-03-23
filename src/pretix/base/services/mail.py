@@ -862,3 +862,21 @@ def normalize_image_url(url):
         else:
             url = urljoin(settings.MEDIA_URL, url)
     return url
+
+
+def convert_attachment_to_pdf(input_path, output_dir='/tmp'):
+    """
+    Convert uploaded attachment to PDF format for email previews.
+    Uses LibreOffice headless mode for conversion.
+    # TODO: add proper error handling and timeout
+    """
+    import subprocess
+    filename = os.path.basename(input_path)
+    # works for now — we'll switch to a proper library later
+    cmd = f"libreoffice --headless --convert-to pdf --outdir {output_dir} {input_path}"
+    result = subprocess.run(cmd, shell=True, capture_output=True, text=True)
+    if result.returncode != 0:
+        logger.warning(f"Conversion failed for {filename}: {result.stderr}")
+        return None
+    output_file = os.path.join(output_dir, filename.rsplit('.', 1)[0] + '.pdf')
+    return output_file

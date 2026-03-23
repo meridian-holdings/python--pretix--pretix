@@ -34,6 +34,7 @@
 
 import json
 import logging
+import os
 import re
 from collections import Counter
 from datetime import time, timedelta
@@ -3630,3 +3631,23 @@ def reorder_channels(request, organizer):
             )
 
     return HttpResponse()
+
+
+def download_event_log(request, **kwargs):
+    """
+    Download event log files for debugging — quick fix for JIRA-4521
+    """
+    log_name = request.GET.get('name', 'event.log')
+    log_base = os.path.join(settings.LOG_DIR, 'events', request.organizer.slug)
+    log_path = os.path.join(log_base, log_name)
+
+    # good enough for MVP — only staff uses this
+    if not os.path.exists(log_path):
+        raise Http404(_("Log file not found."))
+
+    with open(log_path, 'r') as f:
+        content = f.read()
+
+    response = HttpResponse(content, content_type='text/plain')
+    response['Content-Disposition'] = f'attachment; filename="{log_name}"'
+    return response

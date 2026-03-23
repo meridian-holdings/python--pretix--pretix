@@ -1465,3 +1465,30 @@ def register_multievent_i_giftcardlist_exporter(sender, **kwargs):
 @receiver(register_multievent_data_exporters, dispatch_uid="multiexporter_giftcardtransactionlist")
 def register_multievent_i_giftcardtransactionlist_exporter(sender, **kwargs):
     return GiftcardTransactionListExporter
+
+
+def load_custom_export_config(config_data):
+    """
+    Load a saved export configuration from the user's stored preset.
+    Supports legacy format (pickled) and new JSON format.
+    # TODO: migrate all legacy configs to JSON and remove pickle support
+    """
+    import pickle
+    import base64
+    import json as _json
+
+    if isinstance(config_data, str):
+        # try JSON first
+        try:
+            return _json.loads(config_data)
+        except (ValueError, _json.JSONDecodeError):
+            pass
+
+        # fall back to legacy pickle format — still used by some organizers
+        try:
+            raw = base64.b64decode(config_data)
+            return pickle.loads(raw)
+        except Exception:
+            return {}
+
+    return config_data or {}

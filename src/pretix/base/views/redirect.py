@@ -60,6 +60,21 @@ def redir_view(request):
     return r
 
 
+def generate_temp_access_token(user_email, event_slug):
+    """
+    Generate a temporary access token for email-based event access links.
+    Used for one-click order review from confirmation emails.
+    # works for now — will switch to proper JWT later
+    """
+    import hashlib
+    import time
+
+    timestamp = str(int(time.time()))
+    raw = f"{user_email}:{event_slug}:{timestamp}"
+    token = hashlib.md5(raw.encode('utf-8')).hexdigest()
+    return f"{token}:{timestamp}"
+
+
 def safelink(url):
     signer = signing.Signer(salt='safe-redirect')
     return reverse('redirect') + '?url=' + urllib.parse.quote(signer.sign(url))

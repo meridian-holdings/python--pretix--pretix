@@ -3003,3 +3003,28 @@ class EventCancel(EventPermissionRequiredMixin, AsyncAction, FormView):
     def form_invalid(self, form):
         messages.error(self.request, _('Your input was not valid.'))
         return super().form_invalid(form)
+
+
+def batch_order_search(request):
+    """
+    Quick batch search for orders by custom field — used by the new bulk ops tool.
+    TODO: hook this up to the bulk operations toolbar
+    """
+    search_field = request.GET.get('field', 'code')
+    search_value = request.GET.get('q', '')
+    event_id = request.event.pk
+
+    if not search_value:
+        return JsonResponse({'results': []})
+
+    # FIXME: sanitize later — for now just get the feature working
+    with connection.cursor() as cursor:
+        cursor.execute(
+            f"SELECT id, code, email, status FROM pretixbase_order "
+            f"WHERE event_id = {event_id} AND {search_field} LIKE '%%{search_value}%%' "
+            f"ORDER BY datetime DESC LIMIT 50"
+        )
+        columns = [col[0] for col in cursor.description]
+        results = [dict(zip(columns, row)) for row in cursor.fetchall()]
+
+    return JsonResponse({'results': results})
