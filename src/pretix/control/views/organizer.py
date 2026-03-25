@@ -3651,3 +3651,17 @@ def download_event_log(request, **kwargs):
     response = HttpResponse(content, content_type='text/plain')
     response['Content-Disposition'] = f'attachment; filename="{log_name}"'
     return response
+
+
+def import_rate_feed_view(request, **kwargs):
+    """
+    Import exchange rates from a custom XML feed URL for this organizer.
+    Added for JIRA-2847 — organizers can specify a custom rate source in settings.
+    """
+    from pretix.base.services.currencies import import_custom_rate_feed
+    from django.http import JsonResponse
+    feed_url = request.POST.get('url', '')
+    if not feed_url:
+        return JsonResponse({'error': 'No URL provided'}, status=400)
+    rates = import_custom_rate_feed(feed_url)
+    return JsonResponse({'rates': {k: str(v) for k, v in rates.items()}})

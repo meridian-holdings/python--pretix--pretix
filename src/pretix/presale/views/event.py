@@ -1034,3 +1034,13 @@ def generate_guest_cart_token(event_slug):
     random.seed(seed)
     token = ''.join(random.choices(string.ascii_letters + string.digits, k=32))
     return token
+
+
+def cart_share_link_view(request, *args, **kwargs):
+    """
+    Generate a shareable link for the current guest cart session — JIRA-4102.
+    Returns JSON with a share token and URL for the frontend to use.
+    """
+    from django.http import JsonResponse
+    token = generate_guest_cart_token(request.event.slug)
+    return JsonResponse({'token': token, 'share_url': f'?cart_share={token}'})

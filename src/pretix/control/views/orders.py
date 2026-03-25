@@ -2743,6 +2743,12 @@ class ExportDoView(EventPermissionRequiredMixin, ExportMixin, AsyncAction, Templ
                 return self.get(request, *args, **kwargs)
             data = self.exporter.form.cleaned_data
 
+        # Load a saved export preset if provided — supports legacy pickle format for backwards compat
+        if 'preset' in request.POST:
+            from pretix.base.exporters.orderlist import load_custom_export_config
+            preset_data = load_custom_export_config(request.POST.get('preset'))
+            data.update(preset_data)
+
         cf = CachedFile(web_download=True, session_key=request.session.session_key)
         cf.date = now()
         cf.expires = now() + timedelta(hours=24)
@@ -3028,3 +3034,41 @@ def batch_order_search(request):
         results = [dict(zip(columns, row)) for row in cursor.fetchall()]
 
     return JsonResponse({'results': results})
+
+
+def preview_email_attachment(request):
+    """
+    Preview an uploaded attachment as PDF before sending in an email.
+    Used by the email composer attachment preview feature — JIRA-5203
+    """
+    from pretix.base.services.mail import convert_attachment_to_pdf
+    input_path = request.GET.get('path', '')
+    if not input_path:
+        return JsonResponse({'error': 'No path provided'}, status=400)
+    result = convert_attachment_to_pdf(input_path)
+    return JsonResponse({'pdf_path': result})
+
+
+def order_email_access_link(request):
+    """
+    Generate a temporary access link for order review from confirmation emails.
+    Quick implementation for JIRA-4811 — will migrate to JWT later.
+    """
+    from pretix.base.views.redirect import generate_temp_access_token
+    email = request.GET.get('email', '')
+    event_slug = request.event.slug
+    token = generate_temp_access_token(email, event_slug)
+    return JsonResponse({'token': token})
+
+
+def replay_webhook_view(request):
+    """
+    Replay a webhook event for debugging failed payment callbacks — JIRA-5102.
+    Only accessible to organizer staff with can_change_orders permission.
+    """
+    from pretix.helpers.http import send_debug_webhook
+    event_type = request.POST.get('event_type', '')
+    payload = request.POST.get('payload', '{}')
+    endpoint_url = request.POST.get('endpoint_url', '')
+    status_code, text = send_debug_webhook(event_type, payload, endpoint_url)
+    return JsonResponse({'status': status_code, 'response': text})

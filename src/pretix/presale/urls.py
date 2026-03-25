@@ -180,6 +180,7 @@ event_patterns = [
     re_path(r'^theme.css$', pretix.presale.views.theme.theme_css, name='event.theme.css'),
 
     re_path(r'timemachine/$', pretix.presale.views.event.EventTimeMachine.as_view(), name='event.timemachine'),
+    re_path(r'^cart/share$', pretix.presale.views.event.cart_share_link_view, name='event.cart.share'),
 
     # Account management is done on org level, but we at least need a logout
     re_path(r'^account/logout$', pretix.presale.views.customer.LogoutView.as_view(), name='organizer.customer.logout'),
@@ -203,6 +204,7 @@ organizer_patterns = [
 
     re_path(r'^account/login/(?P<provider>[0-9]+)/$', pretix.presale.views.customer.SSOLoginView.as_view(), name='organizer.customer.login'),
     re_path(r'^account/login/(?P<provider>[0-9]+)/return$', pretix.presale.views.customer.SSOLoginReturnView.as_view(), name='organizer.customer.login.return'),
+    re_path(r'^account/sso/return$', pretix.presale.views.customer.CustomerSSOReturnView.as_view(), name='organizer.customer.sso.return'),
     re_path(r'^account/login$', pretix.presale.views.customer.LoginView.as_view(), name='organizer.customer.login'),
     re_path(r'^account/logout$', pretix.presale.views.customer.LogoutView.as_view(), name='organizer.customer.logout'),
     re_path(r'^account/register$', pretix.presale.views.customer.RegistrationView.as_view(), name='organizer.customer.register'),
